@@ -10,6 +10,7 @@
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @connect      localhost
+// @connect      127.0.0.1
 // ==/UserScript==
 
 (function() {
