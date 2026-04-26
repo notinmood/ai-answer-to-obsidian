@@ -182,33 +182,18 @@
         return '豆包回答_' + new Date().toISOString().slice(0, 10);
     }
 
-    // Convert HTML to Markdown using Turndown
-    function htmlToMarkdown(htmlContent) {
-        if (!window.TurndownService) {
-            throw new Error('Turndown库未加载');
-        }
+    // Convert HTML to plain text (simple version without Turndown)
+    function htmlToPlainText(htmlContent) {
+        // Create a temporary element to extract text
+        const temp = document.createElement('div');
+        temp.innerHTML = htmlContent;
+        return temp.textContent || temp.innerText || '';
+    }
 
-        const turndownService = new TurndownService({
-            headingStyle: 'atx',
-            codeBlockStyle: 'fenced',
-            emDelimiter: '*'
-        });
-
-        // Add code block language support
-        turndownService.addRule('codeBlock', {
-            filter: ['pre'],
-            replacement: function(content, node) {
-                const code = node.querySelector('code');
-                let language = '';
-                if (code && code.className) {
-                    const match = code.className.match(/language-(\w+)/);
-                    if (match) language = match[1];
-                }
-                return '\n```' + language + '\n' + content + '\n```\n';
-            }
-        });
-
-        return turndownService.turndown(htmlContent);
+    // Keep HTML version for Obsidian rendering
+    function getContentForObsidian(answerContainer) {
+        // Return HTML content directly - Obsidian can render it
+        return answerContainer.innerHTML;
     }
 
     // ========== Task 5: Save to Obsidian ==========
@@ -240,7 +225,7 @@
             }
 
             const headers = {
-                'Content-Type': 'text/plain',
+                'Content-Type': 'text/html',
                 'Authorization': 'Bearer ' + CONFIG.apiKey
             };
 
@@ -284,13 +269,13 @@
 
             const questionTitle = extractQuestionTitle();
             const filename = sanitizeFilename(questionTitle);
-            const markdown = htmlToMarkdown(answerContainer.innerHTML);
+            const content = getContentForObsidian(answerContainer);
 
             // Add timestamp to avoid overwriting
             const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
             const finalFilename = filename + '_' + timestamp;
 
-            saveToObsidian(markdown, finalFilename)
+            saveToObsidian(content, finalFilename)
                 .then(function() {
                     btn.textContent = CONFIG.buttonTextSaved;
                     btn.className = 'obsidian-save-btn saved';
