@@ -199,13 +199,13 @@
             const tag = node.tagName.toLowerCase();
 
             switch(tag) {
-                case 'h1': result += '# ' + node.textContent + '\n\n'; break;
-                case 'h2': result += '## ' + node.textContent + '\n\n'; break;
-                case 'h3': result += '### ' + node.textContent + '\n\n'; break;
-                case 'h4': result += '#### ' + node.textContent + '\n\n'; break;
-                case 'h5': result += '##### ' + node.textContent + '\n\n'; break;
-                case 'h6': result += '###### ' + node.textContent + '\n\n'; break;
-                case 'p': result += node.textContent + '\n\n'; break;
+                case 'h1': result += '# '; node.childNodes.forEach(walk); result += '\n\n'; break;
+                case 'h2': result += '## '; node.childNodes.forEach(walk); result += '\n\n'; break;
+                case 'h3': result += '### '; node.childNodes.forEach(walk); result += '\n\n'; break;
+                case 'h4': result += '#### '; node.childNodes.forEach(walk); result += '\n\n'; break;
+                case 'h5': result += '##### '; node.childNodes.forEach(walk); result += '\n\n'; break;
+                case 'h6': result += '###### '; node.childNodes.forEach(walk); result += '\n\n'; break;
+                case 'p': case 'div': case 'span': node.childNodes.forEach(walk); result += '\n\n'; break;
                 case 'br': result += '\n'; break;
                 case 'strong':
                 case 'b': result += '**'; node.childNodes.forEach(walk); result += '**'; break;
@@ -219,14 +219,14 @@
                         const match = code.className.match(/language-(\w+)/);
                         if (match) lang = match[1];
                     }
-                    result += '\n```' + lang + '\n' + node.textContent + '\n```\n\n';
+                    result += '\n```' + lang + '\n'; node.childNodes.forEach(walk); result += '\n```\n\n';
                     break;
                 case 'ul': result += '\n'; node.childNodes.forEach(walk); result += '\n'; break;
                 case 'ol': result += '\n'; node.childNodes.forEach(walk); result += '\n'; break;
-                case 'li': result += '- ' + node.textContent + '\n'; break;
-                case 'a': result += '[' + node.textContent + '](' + (node.href || '') + ')'; break;
+                case 'li': result += '- '; node.childNodes.forEach(walk); result += '\n'; break;
+                case 'a': result += '['; node.childNodes.forEach(walk); result += '](' + (node.href || '') + ')'; break;
                 case 'img': result += '![' + (node.alt || 'image') + '](' + (node.src || '') + ')'; break;
-                case 'blockquote': result += '> ' + node.textContent + '\n\n'; break;
+                case 'blockquote': result += '> '; node.childNodes.forEach(walk); result += '\n\n'; break;
                 case 'hr': result += '\n---\n\n'; break;
                 default: node.childNodes.forEach(walk);
             }
