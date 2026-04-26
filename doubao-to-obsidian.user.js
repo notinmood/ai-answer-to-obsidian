@@ -5,7 +5,7 @@
 // @description  将豆包回答保存到Obsidian
 // @author       You
 // @match        https://www.doubao.com/*
-// @require      https://cdnjs.cloudflare.com/ajax/libs/turndown/7.1.2/turndown.min.js
+// @require      https://unpkg.com/turndown@7.1.2/dist/turndown.js
 // @grant        GM_xmlhttpRequest
 // @grant        GM_setValue
 // @grant        GM_getValue
