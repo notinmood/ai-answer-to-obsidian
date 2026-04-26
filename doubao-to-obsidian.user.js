@@ -305,6 +305,9 @@
             if (!actionBar) throw new Error('未找到操作栏');
 
             const answerContainer = findAnswerContainer(actionBar);
+            console.log('[Doubao to Obsidian] answerContainer:', answerContainer ? answerContainer.className : 'null');
+            console.log('[Doubao to Obsidian] innerHTML length:', answerContainer ? answerContainer.innerHTML.length : 0);
+            console.log('[Doubao to Obsidian] innerText:', answerContainer ? answerContainer.innerText.substring(0, 100) : 'null');
             if (!answerContainer) throw new Error('未找到回答内容');
 
             const questionTitle = extractQuestionTitle();
