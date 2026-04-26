@@ -317,7 +317,8 @@
             md = md.replace(/^#\s/g, '## ').replace(/^##\s/g, '### ').replace(/^###\s/g, '#### ')
                 .replace(/^####\s/g, '##### ').replace(/^#####\s/g, '###### ');
         } else if (highestLevel === 3) {
-            md = md.replace(/^###\s/g, '## ').replace(/^##\s/g, '# ');
+            md = md.replace(/^######\s/g, '##### ').replace(/^#####\s/g, '#### ')
+                .replace(/^####\s/g, '### ').replace(/^###\s/g, '## ').replace(/^##\s/g, '# ');
         }
 
         return md;
