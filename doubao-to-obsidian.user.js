@@ -145,19 +145,49 @@
 
     // ========== Task 4: Content Extraction and HTML to Markdown ==========
 
-    // Find the answer container - only get the single answer containing this button
+    // Find the answer content - traverse up to find a container that includes the answer text
     function findAnswerContainer(actionBar) {
-        // From the debug, answer content is at parent.parent (2 levels up)
-        const wrapper = actionBar.parentElement;
-        if (!wrapper) return null;
+        // Strategy: walk up from the action bar to find a meaningful ancestor,
+        // then search DOWN within it for the actual answer content element.
+        // The action bar's parent containers typically look like:
+        //   actionBar -> wrapper (footer area) -> message-bottom -> message-body -> message-root
+        // We need to go up high enough to encompass the answer text, then find the content div.
 
-        const parentLevel2 = wrapper.parentElement;
-        if (parentLevel2) {
-            return parentLevel2;
+        let ancestor = actionBar;
+        // Walk up 5 levels max to find a container large enough to contain the answer text
+        for (let i = 0; i < 6; i++) {
+            ancestor = ancestor.parentElement;
+            if (!ancestor) return null;
+
+            // Try to find the answer content element within this ancestor.
+            // Doubao uses various class patterns for the markdown-rendered answer body.
+            const contentEl = ancestor.querySelector(
+                '[class*="message-content"], ' +
+                '[class*="markdown"], ' +
+                '[class*="answer-content"], ' +
+                '[class*="bot-content"], ' +
+                '[class*="assistant-message"]'
+            );
+            if (contentEl) {
+                return contentEl;
+            }
+
+            // If the ancestor has substantial text but no specific content class,
+            // check if it's the right container by looking for child elements
+            // that look like answer content (paragraphs, headings, code blocks)
+            const hasAnswerContent = ancestor.querySelector('p, h1, h2, h3, pre, ul, ol');
+            const hasActionBar = ancestor.querySelector('.message-action-bar-raqbg0');
+            if (hasAnswerContent && hasActionBar) {
+                // This ancestor contains both the answer text and the action bar.
+                // Clone it and remove non-content elements so we only get the answer text.
+                const clone = ancestor.cloneNode(true);
+                // Remove action bars, buttons, and our injected elements
+                clone.querySelectorAll('.message-action-bar-raqbg0, .obsidian-save-btn, [class*="action-bar"], [class*="message-footer"]').forEach(el => el.remove());
+                return clone;
+            }
         }
 
-        // Fallback
-        return wrapper;
+        return null;
     }
 
     // Extract question title from the page (for filename)
