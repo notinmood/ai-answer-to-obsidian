@@ -145,23 +145,26 @@
 
     // ========== Task 4: Content Extraction and HTML to Markdown ==========
 
-    // Find the answer container by traversing up from the action bar
+    // Find the answer container - only get the single answer containing this button
     function findAnswerContainer(actionBar) {
-        let parent = actionBar.parentElement;
-        let attempts = 0;
+        // Get the parent container of this action bar
+        const wrapper = actionBar.parentElement;
+        if (!wrapper) return null;
 
-        while (parent && attempts < 10) {
-            // Look for message content area - adjust selector based on actual DOM structure
-            const content = parent.querySelector('[class*="message-content"], [class*="answer"], .content');
-            if (content) {
-                return content;
-            }
-            parent = parent.parentElement;
-            attempts++;
+        // Try to find content directly in the wrapper (most specific)
+        const directContent = wrapper.querySelector(':scope > div, :scope > section');
+        if (directContent && directContent !== actionBar) {
+            return directContent;
         }
 
-        // Fallback: return parent as the container
-        return parent;
+        // Try previous sibling (answer content is usually before action bar)
+        const prevSibling = wrapper.previousElementSibling;
+        if (prevSibling) {
+            return prevSibling;
+        }
+
+        // Fallback: return the wrapper itself
+        return wrapper;
     }
 
     // Extract question title from the page (for filename)
