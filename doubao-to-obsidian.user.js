@@ -147,23 +147,16 @@
 
     // Find the answer container - only get the single answer containing this button
     function findAnswerContainer(actionBar) {
-        // Get the parent container of this action bar
+        // From the debug, answer content is at parent.parent (2 levels up)
         const wrapper = actionBar.parentElement;
         if (!wrapper) return null;
 
-        // Try to find content directly in the wrapper (most specific)
-        const directContent = wrapper.querySelector(':scope > div, :scope > section');
-        if (directContent && directContent !== actionBar) {
-            return directContent;
+        const parentLevel2 = wrapper.parentElement;
+        if (parentLevel2) {
+            return parentLevel2;
         }
 
-        // Try previous sibling (answer content is usually before action bar)
-        const prevSibling = wrapper.previousElementSibling;
-        if (prevSibling) {
-            return prevSibling;
-        }
-
-        // Fallback: return the wrapper itself
+        // Fallback
         return wrapper;
     }
 
