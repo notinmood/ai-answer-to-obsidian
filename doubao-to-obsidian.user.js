@@ -314,11 +314,10 @@
         const highestLevel = h1Match ? h1Match[0].replace('#', '').length : 0;
 
         if (highestLevel === 1) {
-            md = md.replace(/^#{1}\s/g, '## ').replace(/^#{2}\s/g, '### ').replace(/^#{3}\s/g, '#### ')
-                .replace(/^#{4}\s/g, '##### ').replace(/^#{5}\s/g, '###### ').replace(/^#{6}\s/g, '####### ');
+            md = md.replace(/^#\s/g, '## ').replace(/^##\s/g, '### ').replace(/^###\s/g, '#### ')
+                .replace(/^####\s/g, '##### ').replace(/^#####\s/g, '###### ');
         } else if (highestLevel === 3) {
-            md = md.replace(/^#{3}\s/g, '## ').replace(/^#{4}\s/g, '### ').replace(/^#{5}\s/g, '#### ')
-                .replace(/^#{6}\s/g, '##### ').replace(/^#{2}\s/g, '# ').replace(/^#{1}\s/g, '# ');
+            md = md.replace(/^###\s/g, '## ').replace(/^##\s/g, '# ');
         }
 
         return md;
