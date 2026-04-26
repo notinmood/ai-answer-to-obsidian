@@ -308,7 +308,20 @@
         }
 
         walk(element);
-        return result.replace(/\n{3,}/g, '\n\n').trim();
+
+        let md = result.replace(/\n{3,}/g, '\n\n').trim();
+        const h1Match = md.match(/^#+\s/m);
+        const highestLevel = h1Match ? h1Match[0].replace('#', '').length : 0;
+
+        if (highestLevel === 1) {
+            md = md.replace(/^#{1}\s/g, '## ').replace(/^#{2}\s/g, '### ').replace(/^#{3}\s/g, '#### ')
+                .replace(/^#{4}\s/g, '##### ').replace(/^#{5}\s/g, '###### ').replace(/^#{6}\s/g, '####### ');
+        } else if (highestLevel === 3) {
+            md = md.replace(/^#{3}\s/g, '## ').replace(/^#{4}\s/g, '### ').replace(/^#{5}\s/g, '#### ')
+                .replace(/^#{6}\s/g, '##### ').replace(/^#{2}\s/g, '# ').replace(/^#{1}\s/g, '# ');
+        }
+
+        return md;
     }
 
     // ========== Task 5: Save to Obsidian ==========
