@@ -190,21 +190,53 @@
         return null;
     }
 
-    // Extract question title from the page (for filename)
     function extractQuestionTitle() {
-        // Try to get from input box
         const input = document.querySelector('textarea[placeholder*="提问"], textarea[placeholder*="输入"], input[placeholder*="提问"]');
         if (input && input.value.trim()) {
             return input.value.trim().substring(0, 50);
         }
 
-        // Try from message history
-        const lastUserMsg = document.querySelector('[class*="user-message"], [class*="question"]');
-        if (lastUserMsg) {
-            return lastUserMsg.textContent.trim().substring(0, 50);
+        const titleEl = document.querySelector(
+            '[class*="chat-title"], [class*="conversation-title"], [class*="message-title"], ' +
+            '.chat-header h1, .chat-header h2, [class*="header-title"]'
+        );
+        if (titleEl) {
+            const t = titleEl.textContent.trim();
+            if (t && t.length > 2) return t.substring(0, 50);
         }
 
-        // Default: use date-based name
+        const sidebarChat = document.querySelector(
+            '[class*="chat-list"] [class*="active"], [class*="conversation-list"] [class*="active"], ' +
+            '[class*="chat-item"][class*="selected"], [class*="conversation-item"][class*="active"]'
+        );
+        if (sidebarChat) {
+            const t = sidebarChat.textContent.trim();
+            if (t && t.length > 2) return t.substring(0, 50);
+        }
+
+        const sidebarTitle = document.querySelector(
+            '.sidebar [class*="title"], .sidebar [class*="name"], ' +
+            '[class*="sidebar"] [class*="active"] [class*="title"], ' +
+            '[class*="sidebar"] [class*="active"] [class*="name"]'
+        );
+        if (sidebarTitle) {
+            const t = sidebarTitle.textContent.trim();
+            if (t && t.length > 2) return t.substring(0, 50);
+        }
+
+        const pageTitle = document.querySelector('title');
+        if (pageTitle) {
+            const t = pageTitle.textContent.trim().split('-')[0].trim();
+            if (t && t.length > 2 && t.length < 60) return t.substring(0, 50);
+        }
+
+        const firstUserMsg = document.querySelector(
+            '[class*="user-message"]:first-child, [class*="user Msg"]:first-child, [role="user"]:first-child'
+        );
+        if (firstUserMsg) {
+            return firstUserMsg.textContent.trim().substring(0, 50);
+        }
+
         return '豆包回答_' + new Date().toISOString().slice(0, 10);
     }
 
@@ -241,7 +273,20 @@
                 case 'b': result += '**'; node.childNodes.forEach(walk); result += '**'; break;
                 case 'em':
                 case 'i': result += '*'; node.childNodes.forEach(walk); result += '*'; break;
-                case 'code': result += '`'; node.childNodes.forEach(walk); result += '`'; break;
+                case 'code':
+                    let parent = node.parentElement;
+                    while (parent && parent.tagName.toLowerCase() !== 'pre') {
+                        parent = parent.parentElement;
+                    }
+                    if (parent) {
+                        node.childNodes.forEach(walk);
+                    } else {
+                        result += '`';
+                        node.childNodes.forEach(walk);
+                        result += '`';
+                    }
+                    break;
+                // case 'code': node.childNodes.forEach(walk); break;
                 case 'pre':
                     const code = node.querySelector('code');
                     let lang = '';
@@ -346,9 +391,11 @@
             console.log('[Doubao to Obsidian] markdown length:', content.length);
             console.log('[Doubao to Obsidian] markdown preview:', content.substring(0, 200));
 
-            // Add timestamp to avoid overwriting
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-            const finalFilename = filename + '_' + timestamp;
+            const pad = n => n.toString().padStart(2, '0');
+            const now = new Date();
+            const ts = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
+                + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+            const finalFilename = ts + '-【' + filename + '】';
 
             saveToObsidian(content, finalFilename)
                 .then(function() {
