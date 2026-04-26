@@ -35,4 +35,324 @@
     }
 
     initConfig();
+
+    // Button styles CSS
+    const buttonStyles = `
+        .obsidian-save-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 8px;
+            margin-left: 8px;
+            font-size: 12px;
+            line-height: 1;
+            color: #666;
+            background: transparent;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .obsidian-save-btn:hover {
+            background: #f5f5f5;
+            border-color: #999;
+        }
+        .obsidian-save-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .obsidian-save-btn.saving {
+            color: #999;
+        }
+        .obsidian-save-btn.saved {
+            color: #52c41a;
+            border-color: #52c41a;
+        }
+        .obsidian-save-btn.failed {
+            color: #ff4d4f;
+            border-color: #ff4d4f;
+        }
+    `;
+
+    // Inject style tag
+    const styleSheet = document.createElement('style');
+    styleSheet.textContent = buttonStyles;
+    document.head.appendChild(styleSheet);
+
+    // Create Save Button function
+    function createSaveButton() {
+        const btn = document.createElement('button');
+        btn.className = 'obsidian-save-btn';
+        btn.textContent = CONFIG.buttonText;
+        btn.type = 'button';
+        return btn;
+    }
+ 
+    // Step 1: Check if the save button already exists on the given action bar
+    function hasSaveButton(actionBar) {
+        return actionBar.querySelector('.obsidian-save-btn') !== null;
+    }
+
+    // Step 2: Inject the save button into the action bar
+    function injectSaveButton(actionBar) {
+        if (hasSaveButton(actionBar)) {
+            return;
+        }
+
+        const saveBtn = createSaveButton();
+
+        // Append to the end of the action bar
+        actionBar.appendChild(saveBtn);
+
+        // Bind click handler
+        saveBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            handleSaveClick(saveBtn);
+        });
+    }
+
+    // Step 3: MutationObserver logic to monitor DOM and inject the button
+    function observeAndInject() {
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                mutation.addedNodes.forEach(function(node) {
+                    if (node.nodeType !== 1) return; // Only element nodes
+
+                    // Check if the added node itself is a target action bar
+                    if (node.matches && node.matches('.message-action-bar-raqbg0')) {
+                        injectSaveButton(node);
+                    }
+
+                    // Or if it contains one or more action bars inside
+                    if (node.querySelectorAll) {
+                        const actionBars = node.querySelectorAll('.message-action-bar-raqbg0');
+                        actionBars.forEach(injectSaveButton);
+                    }
+                });
+            });
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+
+        // Initial scan for existing bars
+        document.querySelectorAll('.message-action-bar-raqbg0').forEach(injectSaveButton);
+    }
+
+    // ========== Task 4: Content Extraction and HTML to Markdown ==========
+
+    // Find the answer container by traversing up from the action bar
+    function findAnswerContainer(actionBar) {
+        let parent = actionBar.parentElement;
+        let attempts = 0;
+
+        while (parent && attempts < 10) {
+            // Look for message content area - adjust selector based on actual DOM structure
+            const content = parent.querySelector('[class*="message-content"], [class*="answer"], .content');
+            if (content) {
+                return content;
+            }
+            parent = parent.parentElement;
+            attempts++;
+        }
+
+        // Fallback: return parent as the container
+        return parent;
+    }
+
+    // Extract question title from the page (for filename)
+    function extractQuestionTitle() {
+        // Try to get from input box
+        const input = document.querySelector('textarea[placeholder*="提问"], textarea[placeholder*="输入"], input[placeholder*="提问"]');
+        if (input && input.value.trim()) {
+            return input.value.trim().substring(0, 50);
+        }
+
+        // Try from message history
+        const lastUserMsg = document.querySelector('[class*="user-message"], [class*="question"]');
+        if (lastUserMsg) {
+            return lastUserMsg.textContent.trim().substring(0, 50);
+        }
+
+        // Default: use date-based name
+        return '豆包回答_' + new Date().toISOString().slice(0, 10);
+    }
+
+    // Convert HTML to Markdown using Turndown
+    function htmlToMarkdown(htmlContent) {
+        if (!window.TurndownService) {
+            throw new Error('Turndown库未加载');
+        }
+
+        const turndownService = new TurndownService({
+            headingStyle: 'atx',
+            codeBlockStyle: 'fenced',
+            emDelimiter: '*'
+        });
+
+        // Add code block language support
+        turndownService.addRule('codeBlock', {
+            filter: ['pre'],
+            replacement: function(content, node) {
+                const code = node.querySelector('code');
+                let language = '';
+                if (code && code.className) {
+                    const match = code.className.match(/language-(\w+)/);
+                    if (match) language = match[1];
+                }
+                return '\n```' + language + '\n' + content + '\n```\n';
+            }
+        });
+
+        return turndownService.turndown(htmlContent);
+    }
+
+    // ========== Task 5: Save to Obsidian ==========
+
+    // Sanitize filename - replace illegal characters
+    function sanitizeFilename(name) {
+        return name
+            .replace(/[\/\\?*:|"<>]/g, '-')
+            .replace(/\s+/g, '_')
+            .substring(0, 100);
+    }
+
+    // Save content to Obsidian via Local REST API
+    function saveToObsidian(content, filename) {
+        return new Promise(function(resolve, reject) {
+            const path = CONFIG.savePath + '/' + filename + '.md';
+            const url = CONFIG.apiBaseUrl + '/vault/' + encodeURIComponent(path);
+
+            // Check if API key exists
+            if (!CONFIG.apiKey) {
+                const key = prompt('请输入Obsidian Local REST API的API Key：');
+                if (key) {
+                    CONFIG.apiKey = key;
+                    GM_setValue('obsidian_api_key', key);
+                } else {
+                    reject(new Error('未设置API Key'));
+                    return;
+                }
+            }
+
+            const headers = {
+                'Content-Type': 'text/plain',
+                'Authorization': 'Bearer ' + CONFIG.apiKey
+            };
+
+            GM_xmlhttpRequest({
+                method: 'PUT',
+                url: url,
+                headers: headers,
+                data: content,
+                onload: function(response) {
+                    if (response.status === 200 || response.status === 201 || response.status === 204) {
+                        resolve(response.responseText);
+                    } else if (response.status === 401) {
+                        reject(new Error('API Key无效，请重新设置'));
+                        CONFIG.apiKey = '';
+                        GM_setValue('obsidian_api_key', '');
+                    } else {
+                        reject(new Error('保存失败: HTTP ' + response.status));
+                    }
+                },
+                onerror: function() {
+                    reject(new Error('无法连接到Obsidian，请确认插件已启用'));
+                }
+            });
+        });
+    }
+
+    // Full save click handler with button state management
+    function handleSaveClick(btn) {
+        if (btn.disabled) return;
+
+        btn.disabled = true;
+        btn.textContent = CONFIG.buttonTextSaving;
+        btn.className = 'obsidian-save-btn saving';
+
+        try {
+            const actionBar = btn.closest('.message-action-bar-raqbg0');
+            if (!actionBar) throw new Error('未找到操作栏');
+
+            const answerContainer = findAnswerContainer(actionBar);
+            if (!answerContainer) throw new Error('未找到回答内容');
+
+            const questionTitle = extractQuestionTitle();
+            const filename = sanitizeFilename(questionTitle);
+            const markdown = htmlToMarkdown(answerContainer.innerHTML);
+
+            // Add timestamp to avoid overwriting
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+            const finalFilename = filename + '_' + timestamp;
+
+            saveToObsidian(markdown, finalFilename)
+                .then(function() {
+                    btn.textContent = CONFIG.buttonTextSaved;
+                    btn.className = 'obsidian-save-btn saved';
+                    setTimeout(function() {
+                        btn.disabled = false;
+                        btn.textContent = CONFIG.buttonText;
+                        btn.className = 'obsidian-save-btn';
+                    }, 2000);
+                })
+                .catch(function(error) {
+                    btn.textContent = CONFIG.buttonTextFailed;
+                    btn.className = 'obsidian-save-btn failed';
+                    btn.title = error.message;
+                    console.error('[Doubao to Obsidian] 保存失败:', error);
+                    setTimeout(function() {
+                        btn.disabled = false;
+                        btn.textContent = CONFIG.buttonText;
+                        btn.className = 'obsidian-save-btn';
+                        btn.title = '';
+                    }, 3000);
+                });
+
+        } catch (error) {
+            btn.textContent = CONFIG.buttonTextFailed;
+            btn.className = 'obsidian-save-btn failed';
+            btn.title = error.message;
+            console.error('[Doubao to Obsidian] 保存失败:', error);
+            setTimeout(function() {
+                btn.disabled = false;
+                btn.textContent = CONFIG.buttonText;
+                btn.className = 'obsidian-save-btn';
+                btn.title = '';
+            }, 3000);
+        }
+    }
+
+    // ========== Task 6: Error Handling ==========
+    // (Already included in handleSaveClick - error handling, API key reset on 401)
+
+    // Test connection on page load (optional - delayed to not block page)
+    setTimeout(function() {
+        if (CONFIG.apiKey) {
+            GM_xmlhttpRequest({
+                method: 'GET',
+                url: CONFIG.apiBaseUrl + '/',
+                headers: { 'Authorization': 'Bearer ' + CONFIG.apiKey },
+                onload: function(response) {
+                    if (response.status !== 200) {
+                        console.warn('[Doubao to Obsidian] API连接异常');
+                    }
+                },
+                onerror: function() {
+                    console.warn('[Doubao to Obsidian] 无法连接到Obsidian');
+                }
+            });
+        }
+    }, 5000);
+
+    // Start observing after DOM is ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', observeAndInject);
+    } else {
+        observeAndInject();
+    }
+
 })();
