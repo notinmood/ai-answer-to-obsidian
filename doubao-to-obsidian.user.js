@@ -182,18 +182,62 @@
         return '豆包回答_' + new Date().toISOString().slice(0, 10);
     }
 
-    // Convert HTML to plain text (simple version without Turndown)
-    function htmlToPlainText(htmlContent) {
-        // Create a temporary element to extract text
+    // Convert HTML to Markdown (self-contained, no external library needed)
+    function htmlToMarkdown(html) {
         const temp = document.createElement('div');
-        temp.innerHTML = htmlContent;
-        return temp.textContent || temp.innerText || '';
+        temp.innerHTML = html;
+        return convertToMarkdown(temp);
     }
 
-    // Keep HTML version for Obsidian rendering
-    function getContentForObsidian(answerContainer) {
-        // Return HTML content directly - Obsidian can render it
-        return answerContainer.innerHTML;
+    function convertToMarkdown(element) {
+        let result = '';
+
+        function walk(node) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                result += node.textContent;
+                return;
+            }
+
+            if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+            const tag = node.tagName.toLowerCase();
+
+            switch(tag) {
+                case 'h1': result += '# ' + node.textContent + '\n\n'; break;
+                case 'h2': result += '## ' + node.textContent + '\n\n'; break;
+                case 'h3': result += '### ' + node.textContent + '\n\n'; break;
+                case 'h4': result += '#### ' + node.textContent + '\n\n'; break;
+                case 'h5': result += '##### ' + node.textContent + '\n\n'; break;
+                case 'h6': result += '###### ' + node.textContent + '\n\n'; break;
+                case 'p': result += node.textContent + '\n\n'; break;
+                case 'br': result += '\n'; break;
+                case 'strong':
+                case 'b': result += '**'; node.childNodes.forEach(walk); result += '**'; break;
+                case 'em':
+                case 'i': result += '*'; node.childNodes.forEach(walk); result += '*'; break;
+                case 'code': result += '`'; node.childNodes.forEach(walk); result += '`'; break;
+                case 'pre':
+                    const code = node.querySelector('code');
+                    let lang = '';
+                    if (code && code.className) {
+                        const match = code.className.match(/language-(\w+)/);
+                        if (match) lang = match[1];
+                    }
+                    result += '\n```' + lang + '\n' + node.textContent + '\n```\n\n';
+                    break;
+                case 'ul': result += '\n'; node.childNodes.forEach(walk); result += '\n'; break;
+                case 'ol': result += '\n'; node.childNodes.forEach(walk); result += '\n'; break;
+                case 'li': result += '- ' + node.textContent + '\n'; break;
+                case 'a': result += '[' + node.textContent + '](' + (node.href || '') + ')'; break;
+                case 'img': result += '![' + (node.alt || 'image') + '](' + (node.src || '') + ')'; break;
+                case 'blockquote': result += '> ' + node.textContent + '\n\n'; break;
+                case 'hr': result += '\n---\n\n'; break;
+                default: node.childNodes.forEach(walk);
+            }
+        }
+
+        walk(element);
+        return result.replace(/\n{3,}/g, '\n\n').trim();
     }
 
     // ========== Task 5: Save to Obsidian ==========
@@ -225,7 +269,7 @@
             }
 
             const headers = {
-                'Content-Type': 'text/html',
+                'Content-Type': 'text/plain',
                 'Authorization': 'Bearer ' + CONFIG.apiKey
             };
 
@@ -269,7 +313,7 @@
 
             const questionTitle = extractQuestionTitle();
             const filename = sanitizeFilename(questionTitle);
-            const content = getContentForObsidian(answerContainer);
+            const content = htmlToMarkdown(answerContainer.innerHTML);
 
             // Add timestamp to avoid overwriting
             const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
