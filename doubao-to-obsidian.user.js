@@ -17,7 +17,7 @@
 
     // 配置
     const CONFIG = {
-        apiKey: '', // 从Tampermonkey存储读取，首次使用时设置
+        apiKey: 'e648dc3391038dd7caa51ef9c612264a575fbb73fa0b805e58ebb46a0806f577', // 默认API Key
         apiBaseUrl: 'http://127.0.0.1:27123',
         savePath: 'Inbox/doubao',
         buttonText: '保存到Obsidian',
