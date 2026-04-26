@@ -313,6 +313,8 @@
             const questionTitle = extractQuestionTitle();
             const filename = sanitizeFilename(questionTitle);
             const content = htmlToMarkdown(answerContainer.innerHTML);
+            console.log('[Doubao to Obsidian] markdown length:', content.length);
+            console.log('[Doubao to Obsidian] markdown preview:', content.substring(0, 200));
 
             // Add timestamp to avoid overwriting
             const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
