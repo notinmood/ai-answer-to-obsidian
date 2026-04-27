@@ -4,9 +4,9 @@ import { build } from 'esbuild';
 const header = readFileSync('src/header.js', 'utf-8').trim();
 
 await build({
-    entryPoints: ['src/main.js'],
+    entryPoints: ['src/core/main.js'],
     bundle: true,
-    outfile: 'doubao-to-obsidian.user.js',
+    outfile: 'ai-answer-to-obsidian.user.js',
     format: 'esm',
     banner: { js: header + '\n\n(function() {\n"use strict";\n' },
     footer: { js: '\n})();' },

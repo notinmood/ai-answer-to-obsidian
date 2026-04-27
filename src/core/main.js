@@ -1,3 +1,4 @@
+import { adapters } from '../adapters/index.js';
 import { CONFIG, initConfig } from './config.js';
 import { buttonStyles, injectSaveButton } from './ui.js';
 import { findAnswerContainer, extractQuestionTitle } from './extractor.js';
@@ -5,9 +6,24 @@ import { htmlToMarkdown } from './converter.js';
 import { sanitizeFilename } from './filename.js';
 import { saveToObsidian } from './saver.js';
 
+// ========== Detect site adapter ==========
+
+function detectAdapter() {
+    const hostname = location.hostname;
+    for (const adapter of adapters) {
+        if (adapter.matchUrl(hostname)) return adapter;
+    }
+    return null;
+}
+
+const adapter = detectAdapter();
+if (!adapter) { /* Not a supported site — exit */ }
+
+if (adapter) {
+
 // ========== Main Logic ==========
 
-function handleSaveClick(btn) {
+function handleSaveClick(btn, adapter) {
     if (btn.disabled) return;
 
     btn.disabled = true;
@@ -15,20 +31,20 @@ function handleSaveClick(btn) {
     btn.className = 'obsidian-save-btn saving';
 
     try {
-        const actionBar = btn.closest('.message-action-bar-raqbg0');
+        const actionBar = btn.closest(adapter.selectors.actionBar);
         if (!actionBar) throw new Error('未找到操作栏');
 
-        const answerContainer = findAnswerContainer(actionBar);
-        console.log('[Doubao to Obsidian] answerContainer:', answerContainer ? answerContainer.className : 'null');
-        console.log('[Doubao to Obsidian] innerHTML length:', answerContainer ? answerContainer.innerHTML.length : 0);
-        console.log('[Doubao to Obsidian] innerText:', answerContainer ? answerContainer.innerText.substring(0, 100) : 'null');
+        const answerContainer = findAnswerContainer(actionBar, adapter);
+        console.log(adapter.logPrefix, 'answerContainer:', answerContainer ? answerContainer.className : 'null');
+        console.log(adapter.logPrefix, 'innerHTML length:', answerContainer ? answerContainer.innerHTML.length : 0);
+        console.log(adapter.logPrefix, 'innerText:', answerContainer ? answerContainer.innerText.substring(0, 100) : 'null');
         if (!answerContainer) throw new Error('未找到回答内容');
 
-        const questionTitle = extractQuestionTitle();
+        const questionTitle = extractQuestionTitle(adapter);
         const filename = sanitizeFilename(questionTitle);
         const content = htmlToMarkdown(answerContainer.innerHTML);
-        console.log('[Doubao to Obsidian] markdown length:', content.length);
-        console.log('[Doubao to Obsidian] markdown preview:', content.substring(0, 200));
+        console.log(adapter.logPrefix, 'markdown length:', content.length);
+        console.log(adapter.logPrefix, 'markdown preview:', content.substring(0, 200));
 
         const pad = n => n.toString().padStart(2, '0');
         const now = new Date();
@@ -36,7 +52,7 @@ function handleSaveClick(btn) {
             + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
         const finalFilename = ts + '-【' + filename + '】';
 
-        saveToObsidian(content, finalFilename)
+        saveToObsidian(content, finalFilename, adapter)
             .then(function() {
                 btn.textContent = CONFIG.buttonTextSaved;
                 btn.className = 'obsidian-save-btn saved';
@@ -50,7 +66,7 @@ function handleSaveClick(btn) {
                 btn.textContent = CONFIG.buttonTextFailed;
                 btn.className = 'obsidian-save-btn failed';
                 btn.title = error.message;
-                console.error('[Doubao to Obsidian] 保存失败:', error);
+                console.error(adapter.logPrefix, '保存失败:', error);
                 setTimeout(function() {
                     btn.disabled = false;
                     btn.textContent = CONFIG.buttonText;
@@ -63,7 +79,7 @@ function handleSaveClick(btn) {
         btn.textContent = CONFIG.buttonTextFailed;
         btn.className = 'obsidian-save-btn failed';
         btn.title = error.message;
-        console.error('[Doubao to Obsidian] 保存失败:', error);
+        console.error(adapter.logPrefix, '保存失败:', error);
         setTimeout(function() {
             btn.disabled = false;
             btn.textContent = CONFIG.buttonText;
@@ -79,13 +95,13 @@ function observeAndInject() {
             mutation.addedNodes.forEach(function(node) {
                 if (node.nodeType !== 1) return;
 
-                if (node.matches && node.matches('.message-action-bar-raqbg0')) {
-                    injectSaveButton(node, handleSaveClick);
+                if (node.matches && node.matches(adapter.selectors.actionBar)) {
+                    injectSaveButton(node, adapter, handleSaveClick);
                 }
 
                 if (node.querySelectorAll) {
-                    const actionBars = node.querySelectorAll('.message-action-bar-raqbg0');
-                    actionBars.forEach(function(bar) { injectSaveButton(bar, handleSaveClick); });
+                    const actionBars = node.querySelectorAll(adapter.selectors.actionBar);
+                    actionBars.forEach(function(bar) { injectSaveButton(bar, adapter, handleSaveClick); });
                 }
             });
         });
@@ -96,8 +112,8 @@ function observeAndInject() {
         subtree: true
     });
 
-    document.querySelectorAll('.message-action-bar-raqbg0').forEach(function(bar) {
-        injectSaveButton(bar, handleSaveClick);
+    document.querySelectorAll(adapter.selectors.actionBar).forEach(function(bar) {
+        injectSaveButton(bar, adapter, handleSaveClick);
     });
 }
 
@@ -118,11 +134,11 @@ setTimeout(function() {
             headers: { 'Authorization': 'Bearer ' + CONFIG.apiKey },
             onload: function(response) {
                 if (response.status !== 200) {
-                    console.warn('[Doubao to Obsidian] API连接异常');
+                    console.warn(adapter.logPrefix, 'API连接异常');
                 }
             },
             onerror: function() {
-                console.warn('[Doubao to Obsidian] 无法连接到Obsidian');
+                console.warn(adapter.logPrefix, '无法连接到Obsidian');
             }
         });
     }
@@ -133,3 +149,5 @@ if (document.readyState === 'loading') {
 } else {
     observeAndInject();
 }
+
+} // end if (adapter)

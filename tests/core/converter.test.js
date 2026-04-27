@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { convertToMarkdown, htmlToMarkdown, isInsidePre } from '../src/converter.js';
+import { convertToMarkdown, htmlToMarkdown, isInsidePre } from '../../src/core/converter.js';
 
 describe('convertToMarkdown', () => {
     // Helper: create element from HTML string

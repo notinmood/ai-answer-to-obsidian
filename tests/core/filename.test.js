@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeFilename } from '../src/filename.js';
+import { sanitizeFilename } from '../../src/core/filename.js';
 
 describe('sanitizeFilename', () => {
     it('replaces illegal characters with dash', () => {

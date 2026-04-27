@@ -49,18 +49,17 @@ export function hasSaveButton(actionBar) {
     return actionBar.querySelector('.obsidian-save-btn') !== null;
 }
 
-export function injectSaveButton(actionBar, handleSaveClick) {
+export function injectSaveButton(actionBar, adapter, handleSaveClick) {
     if (hasSaveButton(actionBar)) {
         return;
     }
 
     const saveBtn = createSaveButton();
-
     actionBar.appendChild(saveBtn);
 
     saveBtn.addEventListener('click', function(e) {
         e.preventDefault();
         e.stopPropagation();
-        handleSaveClick(saveBtn);
+        handleSaveClick(saveBtn, adapter);
     });
 }
