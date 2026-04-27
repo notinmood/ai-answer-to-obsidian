@@ -1,2 +1,3 @@
 node_modules/
-*.user.js
+# 只忽略源码目录下的 user.js
+src/**/*.user.js
