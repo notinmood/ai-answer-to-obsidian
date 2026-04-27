@@ -23,10 +23,9 @@
 ## 安装
 
 1. 安装 Tampermonkey 浏览器扩展
-2. 从 GitHub 下载最新版本的 `doubao-to-obsidian.user.js`
-3. 在 Tampermonkey 中创建新脚本，将下载的 JS 文件内容粘贴进去
-4. 修改脚本中的 `CONFIG.apiKey` 为你自己的 API Key（见下方配置说明）
-5. 保存脚本
+2. 下载 `ai-answer-to-obsidian.user.js`
+3. 在 Tampermonkey 中打开该脚本，修改 `CONFIG.apiKey` 为你自己的 API Key（见下方配置说明）
+4. 保存脚本
 
 ## 配置 Local REST API
 
@@ -86,7 +85,8 @@ const CONFIG = {
 src/
 ├── adapters/          # 站点适配器
 │   ├── doubao.js      # 豆包特定逻辑
-│   └── kimi.js        # Kimi 特定逻辑
+│   ├── kimi.js        # Kimi 特定逻辑
+│   └── index.js       # 适配器导出
 └── core/              # 核心模块
     ├── config.js      # 配置管理
     ├── converter.js   # HTML 转 Markdown
@@ -98,15 +98,6 @@ src/
 ```
 
 新增支持的 AI 平台只需在 `adapters/` 目录下创建新的适配器文件。
-
-## 故障排除
-
-| 问题 | 解决方案 |
-|------|----------|
-| 点击无反应 | 检查 Tampermonkey 是否启用，脚本是否匹配对应网站 |
-| 保存失败：无法连接 | 确保 Obsidian 正在运行，Local REST API 插件已启用 |
-| 保存失败：API Key无效 | 重新从 Local REST API 插件设置中复制 Key 并更新脚本 |
-| 内容不完整 | 对应网站 DOM 结构可能更新，需要调整对应适配器中的选择器 |
 
 ## 开发
 

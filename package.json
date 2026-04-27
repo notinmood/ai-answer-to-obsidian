@@ -1,6 +1,6 @@
 {
-  "name": "doubao-to-obsidian",
-  "version": "1.0.0",
+  "name": "ai-answer-to-obsidian",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "build": "node build.js",
