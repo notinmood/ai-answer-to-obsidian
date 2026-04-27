@@ -364,6 +364,44 @@ function convertToMarkdown(element) {
       case "hr":
         result += "\n---\n\n";
         break;
+      case "table": {
+        const rows = [];
+        const trs = node.querySelectorAll("tr");
+        trs.forEach((tr) => {
+          const cells = tr.querySelectorAll("th, td");
+          const rowText = "| " + Array.from(cells).map((cell) => {
+            let text = "";
+            cell.childNodes.forEach((child) => {
+              if (child.nodeType === Node.TEXT_NODE) {
+                text += child.textContent;
+              } else if (child.nodeType === Node.ELEMENT_NODE) {
+                const tag2 = child.tagName.toLowerCase();
+                if (tag2 === "strong" || tag2 === "b") {
+                  text += "**" + child.textContent + "**";
+                } else if (tag2 === "em" || tag2 === "i") {
+                  text += "*" + child.textContent + "*";
+                } else if (tag2 === "code") {
+                  text += "`" + child.textContent + "`";
+                } else {
+                  text += child.textContent;
+                }
+              }
+            });
+            return text.trim().replace(/\s+/g, " ");
+          }).join(" | ") + " |";
+          rows.push(rowText);
+        });
+        if (rows.length > 0) {
+          const colCount = rows[0].split("|").length - 2;
+          const separator = "| " + "--- | ".repeat(colCount - 1) + "--- |";
+          result += "\n" + rows[0] + "\n" + separator + "\n";
+          if (rows.length > 1) {
+            result += rows.slice(1).join("\n") + "\n";
+          }
+          result += "\n";
+        }
+        break;
+      }
       default:
         node.childNodes.forEach(walk);
     }

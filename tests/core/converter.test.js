@@ -181,6 +181,46 @@ describe('convertToMarkdown', () => {
         });
     });
 
+    // ===== Tables =====
+    describe('tables', () => {
+        it('converts basic table', () => {
+            const html = `<table>
+                <tr><th>方案</th><th>优点</th><th>缺点</th></tr>
+                <tr><td>SyncNos</td><td>一键</td><td>需装插件</td></tr>
+            </table>`;
+            const el = toElement(html);
+            const md = convertToMarkdown(el);
+            expect(md).toContain('| 方案 | 优点 | 缺点 |');
+            expect(md).toContain('| --- | --- | --- |');
+            expect(md).toContain('| SyncNos | 一键 | 需装插件 |');
+        });
+
+        it('converts table with emoji content', () => {
+            const html = `<table>
+                <tr><th>方案</th><th>推荐</th></tr>
+                <tr><td>SyncNos</td><td>✅ 首选</td></tr>
+                <tr><td>Tampermonkey</td><td>✅ 备选</td></tr>
+            </table>`;
+            const el = toElement(html);
+            const md = convertToMarkdown(el);
+            expect(md).toContain('✅ 首选');
+            expect(md).toContain('✅ 备选');
+        });
+
+        it('converts table with multiple body rows', () => {
+            const html = `<table>
+                <tr><th>A</th><th>B</th></tr>
+                <tr><td>1</td><td>2</td></tr>
+                <tr><td>3</td><td>4</td></tr>
+            </table>`;
+            const el = toElement(html);
+            const md = convertToMarkdown(el);
+            expect(md).toContain('| A | B |');
+            expect(md).toContain('| 1 | 2 |');
+            expect(md).toContain('| 3 | 4 |');
+        });
+    });
+
     // ===== Whitespace handling =====
     describe('whitespace', () => {
         it('collapses excessive newlines', () => {
