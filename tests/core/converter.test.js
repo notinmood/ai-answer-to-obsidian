@@ -221,6 +221,39 @@ describe('convertToMarkdown', () => {
         });
     });
 
+    // ===== KaTeX math =====
+    describe('KaTeX math', () => {
+        it('converts math-inline with copy-text attribute', () => {
+            const html = `<span class="math-inline" copy-text="\\(230\\text{B} = 2300\\)">
+                <span class="katex"><span class="katex-html">...</span></span>
+            </span>`;
+            const el = toElement(html);
+            const md = convertToMarkdown(el);
+            expect(md).toContain('230');
+            expect(md).toContain('B');
+            expect(md).toContain('=');
+            expect(md).toContain('2300');
+        });
+
+        it('handles list items with KaTeX math', () => {
+            const html = `<ul>
+                <li><strong>B = Billion</strong>，十亿</li>
+                <li><span class="math-inline" copy-text="\\(230\\text{B} = 2300\\)"><span class="katex">...</span></span> 亿参数</li>
+                <li><span class="math-inline" copy-text="\\(10\\text{B} = 100\\)"><span class="katex">...</span></span> 亿参数</li>
+            </ul>`;
+            const el = toElement(html);
+            const md = convertToMarkdown(el);
+            expect(md).toContain('**B = Billion**，十亿');
+            expect(md).toContain('230');
+            expect(md).toContain('2300');
+            expect(md).toContain('10');
+            expect(md).toContain('100');
+            // KaTeX content should not be fragmented (no separate chars on lines)
+            expect(md).toContain('230\\text{B} = 2300');
+            expect(md).toContain('10\\text{B} = 100');
+        });
+    });
+
     // ===== Whitespace handling =====
     describe('whitespace', () => {
         it('collapses excessive newlines', () => {

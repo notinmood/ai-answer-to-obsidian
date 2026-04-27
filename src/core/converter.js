@@ -20,6 +20,14 @@ export function convertToMarkdown(element) {
 
         const tag = node.tagName.toLowerCase();
 
+        const copyText = node.getAttribute && node.getAttribute('copy-text');
+        if (copyText !== null) {
+            // Extract readable text from LaTeX formula like \(230\text{B} = 2300\)
+            const cleaned = copyText.replace(/\\\((.*?)\\\)/, '$1').replace(/\\\[(.*?)\\\]/, '$1');
+            result += cleaned;
+            return;
+        }
+
         switch(tag) {
             case 'h1': result += '# '; node.childNodes.forEach(walk); result += '\n\n'; break;
             case 'h2': result += '## '; node.childNodes.forEach(walk); result += '\n\n'; break;

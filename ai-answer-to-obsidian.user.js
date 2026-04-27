@@ -264,6 +264,12 @@ function convertToMarkdown(element) {
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const tag = node.tagName.toLowerCase();
+    const copyText = node.getAttribute && node.getAttribute("copy-text");
+    if (copyText !== null) {
+      const cleaned = copyText.replace(/\\\((.*?)\\\)/, "$1").replace(/\\\[(.*?)\\\]/, "$1");
+      result += cleaned;
+      return;
+    }
     switch (tag) {
       case "h1":
         result += "# ";
