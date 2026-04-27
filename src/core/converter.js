@@ -23,7 +23,26 @@ export function convertToMarkdown(element) {
         const copyText = node.getAttribute && node.getAttribute('copy-text');
         if (copyText !== null) {
             // Extract readable text from LaTeX formula like \(230\text{B} = 2300\)
-            const cleaned = copyText.replace(/\\\((.*?)\\\)/, '$1').replace(/\\\[(.*?)\\\]/, '$1');
+            let cleaned = copyText
+                .replace(/\\\((.*?)\\\)/, '$1')
+                .replace(/\\\[\s*(.*?)\s*\\\]/g, '$1')
+                .replace(/\$\$(.*?)\$\$/g, '$1')
+                .replace(/\$(.*?)\$/g, '$1')
+                // Handle LaTeX text commands: \text{...}, \mathbf{...}, \mathit{...}
+                .replace(/\\text\s*\{([^}]*)\}/g, '$1')
+                .replace(/\\mathbf\s*\{([^}]*)\}/g, '$1')
+                .replace(/\\mathit\s*\{([^}]*)\}/g, '$1')
+                .replace(/\\emph\s*\{([^}]*)\}/g, '$1')
+                .replace(/\\textit\s*\{([^}]*)\}/g, '$1')
+                .replace(/\\textbf\s*\{([^}]*)\}/g, '$1')
+                .replace(/\\texttt\s*\{([^}]*)\}/g, '$1')
+                // Remove remaining LaTeX commands with braces: \command{...}
+                .replace(/\\[a-zA-Z]+\s*\{[^}]*\}/g, '')
+                // Remove remaining LaTeX commands without braces
+                .replace(/\\[,;:\!]/g, '')
+                .replace(/\\ /g, ' ')
+                .replace(/\\quad/g, ' ')
+                .replace(/\\qquad/g, '  ');
             result += cleaned;
             return;
         }

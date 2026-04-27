@@ -266,7 +266,7 @@ function convertToMarkdown(element) {
     const tag = node.tagName.toLowerCase();
     const copyText = node.getAttribute && node.getAttribute("copy-text");
     if (copyText !== null) {
-      const cleaned = copyText.replace(/\\\((.*?)\\\)/, "$1").replace(/\\\[(.*?)\\\]/, "$1");
+      let cleaned = copyText.replace(/\\\((.*?)\\\)/, "$1").replace(/\\\[\s*(.*?)\s*\\\]/g, "$1").replace(/\$\$(.*?)\$\$/g, "$1").replace(/\$(.*?)\$/g, "$1").replace(/\\text\s*\{([^}]*)\}/g, "$1").replace(/\\mathbf\s*\{([^}]*)\}/g, "$1").replace(/\\mathit\s*\{([^}]*)\}/g, "$1").replace(/\\emph\s*\{([^}]*)\}/g, "$1").replace(/\\textit\s*\{([^}]*)\}/g, "$1").replace(/\\textbf\s*\{([^}]*)\}/g, "$1").replace(/\\texttt\s*\{([^}]*)\}/g, "$1").replace(/\\[a-zA-Z]+\s*\{[^}]*\}/g, "").replace(/\\[,;:\!]/g, "").replace(/\\ /g, " ").replace(/\\quad/g, " ").replace(/\\qquad/g, "  ");
       result += cleaned;
       return;
     }
