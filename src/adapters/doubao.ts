@@ -1,10 +1,12 @@
-export const doubaoAdapter = {
+import type { Adapter } from './index.js';
+
+export const doubaoAdapter: Adapter = {
     name: 'doubao',
     savePath: 'Inbox/doubao',
     logPrefix: '[Doubao to Obsidian]',
     fallbackTitle: '豆包回答',
 
-    matchUrl(hostname) {
+    matchUrl(hostname: string): boolean {
         return hostname.includes('doubao.com');
     },
 
@@ -24,21 +26,21 @@ export const doubaoAdapter = {
         firstUserMsg: '[class*="user-message"]:first-child, [class*="user Msg"]:first-child, [role="user"]:first-child'
     },
 
-    findAnswerContainer(actionBar) {
-        let ancestor = actionBar;
+    findAnswerContainer(actionBar: HTMLElement): HTMLElement | null {
+        let ancestor: HTMLElement | null = actionBar;
         for (let i = 0; i < 6; i++) {
-            ancestor = ancestor.parentElement;
+            ancestor = ancestor!.parentElement;
             if (!ancestor) return null;
 
             for (const sel of this.selectors.answerContent) {
                 const el = ancestor.querySelector(sel);
-                if (el) return el;
+                if (el) return el as HTMLElement;
             }
 
             const hasAnswerContent = ancestor.querySelector('p, h1, h2, h3, pre, ul, ol');
             const hasActionBar = ancestor.querySelector(this.selectors.actionBar);
             if (hasAnswerContent && hasActionBar) {
-                const clone = ancestor.cloneNode(true);
+                const clone = ancestor.cloneNode(true) as HTMLElement;
                 clone.querySelectorAll(this.selectors.actionBar + ', .obsidian-save-btn, [class*="action-bar"], [class*="message-footer"]').forEach(el => el.remove());
                 return clone;
             }
@@ -46,8 +48,8 @@ export const doubaoAdapter = {
         return null;
     },
 
-    extractQuestionTitle() {
-        const input = document.querySelector(this.selectors.questionInput);
+    extractQuestionTitle(): string {
+        const input = document.querySelector(this.selectors.questionInput) as HTMLInputElement | HTMLTextAreaElement;
         if (input && input.value.trim()) {
             return input.value.trim().substring(0, 50);
         }

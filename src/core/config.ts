@@ -1,4 +1,13 @@
-export const CONFIG = {
+export interface Config {
+    apiKey: string;
+    apiBaseUrl: string;
+    buttonText: string;
+    buttonTextSaving: string;
+    buttonTextSaved: string;
+    buttonTextFailed: string;
+}
+
+export const CONFIG: Config = {
     apiKey: 'e648dc3391038dd7caa51ef9c612264a575fbb73fa0b805e58ebb46a0806f577',
     apiBaseUrl: 'http://127.0.0.1:27123',
     buttonText: '保存到Obsidian',
@@ -7,7 +16,7 @@ export const CONFIG = {
     buttonTextFailed: '保存失败'
 };
 
-export function initConfig() {
+export function initConfig(): void {
     const savedKey = GM_getValue('obsidian_api_key', '');
     if (savedKey) {
         CONFIG.apiKey = savedKey;

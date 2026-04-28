@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 const header = readFileSync('src/header.js', 'utf-8').trim();
 
 await build({
-    entryPoints: ['src/core/main.js'],
+    entryPoints: ['src/core/main.ts'],
     bundle: true,
     outfile: 'ai-answer-to-obsidian.user.js',
     format: 'esm',

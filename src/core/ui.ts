@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 
-export const buttonStyles = `
+export const buttonStyles: string = `
     .obsidian-save-btn {
         display: inline-flex;
         align-items: center;
@@ -37,7 +37,9 @@ export const buttonStyles = `
     }
 `;
 
-export function createSaveButton() {
+type ButtonClickHandler = (btn: HTMLButtonElement, adapter: any) => void;
+
+export function createSaveButton(): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.className = 'obsidian-save-btn';
     btn.textContent = CONFIG.buttonText;
@@ -45,11 +47,11 @@ export function createSaveButton() {
     return btn;
 }
 
-export function hasSaveButton(actionBar) {
+export function hasSaveButton(actionBar: HTMLElement): boolean {
     return actionBar.querySelector('.obsidian-save-btn') !== null;
 }
 
-export function injectSaveButton(actionBar, adapter, handleSaveClick) {
+export function injectSaveButton(actionBar: HTMLElement, adapter: any, handleSaveClick: ButtonClickHandler): void {
     if (hasSaveButton(actionBar)) {
         return;
     }

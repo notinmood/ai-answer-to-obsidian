@@ -514,7 +514,7 @@ function saveToObsidian(content, filename, adapter2) {
   });
 }
 
-// src/core/main.js
+// src/core/main.ts
 function detectAdapter() {
   const hostname = location.hostname;
   for (const adapter2 of adapters) {
@@ -557,9 +557,10 @@ if (adapter) {
           btn.className = "obsidian-save-btn";
         }, 2e3);
       }).catch(function(error) {
+        const errorMsg = error instanceof Error ? error.message : String(error);
         btn.textContent = CONFIG.buttonTextFailed;
         btn.className = "obsidian-save-btn failed";
-        btn.title = error.message;
+        btn.title = errorMsg;
         console.error(adapter2.logPrefix, "\u4FDD\u5B58\u5931\u8D25:", error);
         setTimeout(function() {
           btn.disabled = false;
@@ -569,9 +570,10 @@ if (adapter) {
         }, 3e3);
       });
     } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
       btn.textContent = CONFIG.buttonTextFailed;
       btn.className = "obsidian-save-btn failed";
-      btn.title = error.message;
+      btn.title = errorMsg;
       console.error(adapter2.logPrefix, "\u4FDD\u5B58\u5931\u8D25:", error);
       setTimeout(function() {
         btn.disabled = false;
@@ -585,11 +587,12 @@ if (adapter) {
       mutations.forEach(function(mutation) {
         mutation.addedNodes.forEach(function(node) {
           if (node.nodeType !== 1) return;
-          if (node.matches && node.matches(adapter.selectors.actionBar)) {
-            injectSaveButton(node, adapter, handleSaveClick);
+          const nodeEl = node;
+          if (nodeEl.matches && nodeEl.matches(adapter.selectors.actionBar)) {
+            injectSaveButton(nodeEl, adapter, handleSaveClick);
           }
-          if (node.querySelectorAll) {
-            const actionBars = node.querySelectorAll(adapter.selectors.actionBar);
+          if (nodeEl.querySelectorAll) {
+            const actionBars = nodeEl.querySelectorAll(adapter.selectors.actionBar);
             actionBars.forEach(function(bar) {
               injectSaveButton(bar, adapter, handleSaveClick);
             });
@@ -605,6 +608,7 @@ if (adapter) {
       injectSaveButton(bar, adapter, handleSaveClick);
     });
   };
+  handleSaveClick2 = handleSaveClick, observeAndInject2 = observeAndInject;
   initConfig();
   const styleSheet = document.createElement("style");
   styleSheet.textContent = buttonStyles;
@@ -632,5 +636,7 @@ if (adapter) {
     observeAndInject();
   }
 }
+var handleSaveClick2;
+var observeAndInject2;
 
 })();

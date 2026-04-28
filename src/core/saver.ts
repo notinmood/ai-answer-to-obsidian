@@ -1,7 +1,7 @@
 import { CONFIG } from './config.js';
 
-export function saveToObsidian(content, filename, adapter) {
-    return new Promise(function(resolve, reject) {
+export function saveToObsidian(content: string, filename: string, adapter: { savePath: string }): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
         const path = adapter.savePath + '/' + filename + '.md';
         const url = CONFIG.apiBaseUrl + '/vault/' + encodeURIComponent(path);
 
@@ -16,7 +16,7 @@ export function saveToObsidian(content, filename, adapter) {
             }
         }
 
-        const headers = {
+        const headers: Record<string, string> = {
             'Content-Type': 'text/plain',
             'Authorization': 'Bearer ' + CONFIG.apiKey
         };

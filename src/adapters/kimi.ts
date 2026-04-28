@@ -1,10 +1,12 @@
-export const kimiAdapter = {
+import type { Adapter } from './index.js';
+
+export const kimiAdapter: Adapter = {
     name: 'kimi',
     savePath: 'Inbox/kimi',
     logPrefix: '[Kimi to Obsidian]',
     fallbackTitle: 'Kimi回答',
 
-    matchUrl(hostname) {
+    matchUrl(hostname: string): boolean {
         return hostname.includes('kimi.com') || hostname.includes('kimi.moonshot.cn');
     },
 
@@ -20,22 +22,22 @@ export const kimiAdapter = {
         firstUserMsg: '.user-content'
     },
 
-    findAnswerContainer(actionBar) {
-        let ancestor = actionBar;
+    findAnswerContainer(actionBar: HTMLElement): HTMLElement | null {
+        let ancestor: HTMLElement | null = actionBar;
         for (let i = 0; i < 6; i++) {
-            ancestor = ancestor.parentElement;
+            ancestor = ancestor!.parentElement;
             if (!ancestor) return null;
 
             for (const sel of this.selectors.answerContent) {
                 const el = ancestor.querySelector(sel);
-                if (el) return el;
+                if (el) return el as HTMLElement;
             }
         }
         return null;
     },
 
-    extractQuestionTitle() {
-        const input = document.querySelector(this.selectors.questionInput);
+    extractQuestionTitle(): string {
+        const input = document.querySelector(this.selectors.questionInput) as HTMLInputElement | HTMLTextAreaElement;
         if (input && input.value.trim()) {
             return input.value.trim().substring(0, 50);
         }
