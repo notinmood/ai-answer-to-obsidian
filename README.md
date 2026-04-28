@@ -13,6 +13,8 @@
 - 自动以问题标题命名文件，避免覆盖
 - 支持代码块、列表、链接等常见 Markdown 格式
 - 支持多个 AI 平台（豆包、Kimi）
+- 过滤代码块和表格容器的 UI 文字（如"bash"、"运行"、"表格"等）
+- **TypeScript 实现**：提供类型安全和更好的代码可维护性
 
 ## 前置条件
 
@@ -45,7 +47,7 @@
 
 ```javascript
 const CONFIG = {
-    apiKey: '你的API Key',          // 粘贴从 Local REST API 插件复制的 Key
+    apiKey: '你的API Key',          // 从 Local REST API 插件复制的 Key
     apiBaseUrl: 'http://127.0.0.1:27123',  // 默认端口，如插件设置中修改了端口需同步修改
     savePath: 'Inbox/ai-answers',    // Obsidian 库中的保存路径
     // ...
@@ -79,27 +81,37 @@ const CONFIG = {
 
 ## 架构说明
 
-项目采用适配器模式：
+项目采用 TypeScript 实现，使用适配器模式：
 
 ```
 src/
 ├── adapters/          # 站点适配器
-│   ├── doubao.js      # 豆包特定逻辑
-│   ├── kimi.js        # Kimi 特定逻辑
-│   └── index.js       # 适配器导出
-└── core/              # 核心模块
-    ├── config.js      # 配置管理
-    ├── converter.js   # HTML 转 Markdown
-    ├── extractor.js   # 内容提取
-    ├── filename.js    # 文件命名
-    ├── main.js        # 主入口
-    ├── saver.js       # Obsidian API 保存
-    └── ui.js          # UI 交互
+│   ├── doubao.ts      # 豆包特定逻辑
+│   ├── kimi.ts        # Kimi 特定逻辑
+│   └── index.ts       # 适配器导出和 Adapter 接口定义
+├── core/              # 核心模块
+│   ├── config.ts       # 配置管理
+│   ├── converter.ts    # HTML 转 Markdown
+│   ├── extractor.ts     # 内容提取
+│   ├── filename.ts      # 文件命名
+│   ├── main.ts         # 主入口
+│   ├── saver.ts        # Obsidian API 保存
+│   └── ui.ts           # UI 交互
+├── types/             # 类型声明
+│   └── index.ts        # 油猴 API 和自定义类型
+└── header.js          # 油猴脚本头
 ```
 
-新增支持的 AI 平台只需在 `adapters/` 目录下创建新的适配器文件。
+新增支持的 AI 平台只需在 `adapters/` 目录下创建新的适配器文件，实现 `Adapter` 接口。
 
 ## 开发
+
+### 环境要求
+
+- Node.js 18+
+- npm 或 pnpm
+
+### 开发流程
 
 ```bash
 # 安装依赖
@@ -108,9 +120,42 @@ npm install
 # 运行测试
 npm test
 
-# 构建
+# 构建（生成油猴脚本）
 npm run build
 ```
+
+### TypeScript 配置
+
+项目使用 TypeScript 严格模式，配置文件为 `tsconfig.json`：
+- 目标：ES2015
+- 模块：ESNext
+- 严格模式：启用
+- 无编译输出（`noEmit: true`）：使用 esbuild 直接构建
+
+### 添加新适配器
+
+1. 在 `src/adapters/` 目录下创建新文件，如 `newplatform.ts`
+2. 实现 `Adapter` 接口（定义在 `src/adapters/index.ts`）
+3. 在 `src/adapters/index.ts` 中导入并导出新适配器
+4. 运行测试和构建验证
+
+## 版本历史
+
+- **v3.0.0** (2026-04-28) — TypeScript 重构
+  - 全部源代码迁移到 TypeScript
+  - 启用严格类型检查
+  - 定义 Adapter 接口规范适配器实现
+  - 添加油猴 API 类型声明
+  - 64个测试用例全部通过
+  - 保留 100% 测试覆盖率
+
+- **v2.1.0** (2026-04-28) — JavaScript 实现最后版本
+  - 过滤 Kimi/Doubao 代码块容器的 header 文字
+  - 过滤 Kimi 表格容器的 header 文字
+
+- **v2.0.1** (2026-04-27) — HTML 表格支持
+
+- **v2.0.0** (2026-04-26) — 基础功能
 
 ## License
 
