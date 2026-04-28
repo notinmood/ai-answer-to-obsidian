@@ -139,6 +139,107 @@ describe('convertToMarkdown', () => {
             expect(md).toContain('def foo():');
             expect(md).toContain('return 42');
         });
+
+        it('handles Doubao code block container (skips header text like "bash" and "运行")', () => {
+            // Doubao's real HTML structure: code-block container with header (language name + action buttons)
+            // and content area with pre>code
+            const html = `<div class="code-block-element-R6c8c0 light custom-code-block-container--bash">
+                <div class="code-area-yxsM36 code-area">
+                    <div class="header-wrapper-Mbk8s6">
+                        <div class="header-IAeXdE">
+                            <div class="title-TXcgFG"><div class="text-OkYU_0">bash</div></div>
+                            <div class="action-ysQCxz"><div class="hoverable-kRHiX2">运行</div></div>
+                        </div>
+                    </div>
+                    <div class="content-y8qlFa code-content">
+                        <pre class="container-S2LAkl language-bash"><code class="language-bash"># settings.json
+{
+  "env": {
+    "key": "value"
+  }
+}</code></pre>
+                    </div>
+                </div>
+            </div>`;
+            const el = toElement(html);
+            const md = convertToMarkdown(el);
+            // Should contain the code block with bash language
+            expect(md).toContain('```bash');
+            expect(md).toContain('# settings.json');
+            expect(md).toContain('"key": "value"');
+            // Should NOT contain header text "bash" and "运行"
+            expect(md).not.toContain('运行');
+            // Should not have duplicate code block markers
+            const codeBlockCount = (md.match(/```/g) || []).length;
+            expect(codeBlockCount).toBe(2); // opening and closing
+        });
+
+        it('handles Kimi code block container (skips header text like "bash" and "复制")', () => {
+            // Kimi's real HTML structure: segment-code container with header (language name + copy button)
+            // and content area with pre>code
+            const html = `<div class="segment-code">
+                <header class="segment-code-header">
+                    <div class="segment-code-header-content">
+                        <span class="segment-code-lang">bash</span>
+                        <div class="simple-button size-medium">
+                            <svg>...</svg>
+                            <span>复制</span>
+                        </div>
+                    </div>
+                </header>
+                <div class="syntax-highlighter light segment-code-content">
+                    <pre class="language-bash"><code class="language-bash">claude --provider openai \\
+       --api-key "sk-dummy" \\
+       --api-base-url "http://localhost:8080/v1" \\
+       --model "claude-3-5-sonnet-20241022"</code></pre>
+                </div>
+            </div>`;
+            const el = toElement(html);
+            const md = convertToMarkdown(el);
+            // Should contain the code block with bash language
+            expect(md).toContain('```bash');
+            expect(md).toContain('claude --provider openai');
+            // Should NOT contain header text "bash" and "复制"
+            expect(md).not.toContain('复制');
+            // Should not have duplicate code block markers
+            const codeBlockCount = (md.match(/```/g) || []).length;
+            expect(codeBlockCount).toBe(2); // opening and closing
+        });
+    });
+
+    // ===== Table wrappers (Kimi/Doubao) =====
+    describe('table wrappers', () => {
+        it('handles Kimi table container (skips header text like "表格")', () => {
+            // Kimi's table HTML: wrapper div with header (title + buttons) and actual table
+            const html = `<div class="table markdown-table">
+                <header class="table-actions">
+                    <div class="table-actions-content">
+                        <span class="table-title">表格</span>
+                        <div class="icon-button">复制</div>
+                        <div class="icon-button">下载</div>
+                    </div>
+                </header>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>场景</th><th>Base URL</th></tr></thead>
+                        <tbody>
+                            <tr><td>OpenCode 内置 server</td><td><code class="segment-code-inline">http://localhost:8080/v1</code></td></tr>
+                            <tr><td>LiteLLM 代理</td><td><code class="segment-code-inline">http://localhost:8080</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>`;
+            const el = toElement(html);
+            const md = convertToMarkdown(el);
+            // Should contain table content
+            expect(md).toContain('| 场景 | Base URL |');
+            expect(md).toContain('| OpenCode 内置 server |');
+            expect(md).toContain('`http://localhost:8080/v1`');
+            // Should NOT contain header text "表格", "复制", "下载"
+            expect(md).not.toContain('表格');
+            expect(md).not.toContain('复制');
+            expect(md).not.toContain('下载');
+        });
     });
 
     // ===== Lists =====

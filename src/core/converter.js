@@ -54,7 +54,34 @@ export function convertToMarkdown(element) {
             case 'h4': result += '#### '; node.childNodes.forEach(walk); result += '\n\n'; break;
             case 'h5': result += '##### '; node.childNodes.forEach(walk); result += '\n\n'; break;
             case 'h6': result += '###### '; node.childNodes.forEach(walk); result += '\n\n'; break;
-            case 'p': case 'div': case 'span': node.childNodes.forEach(walk); result += '\n\n'; break;
+            case 'p': case 'span': node.childNodes.forEach(walk); result += '\n\n'; break;
+            case 'div': {
+                // Check if this div is a code block wrapper (e.g., Doubao wraps pre>code in a container
+                // with a header area showing language name and action buttons like "运行")
+                // In such cases, only process the pre subtree to avoid leaking header text into markdown
+                const divClass = node.className || '';
+                if (divClass && /\bcode[-_]?block|\bcode[-_]?area|\bcustom[-_]?code|\bsegment[-_]?code/i.test(divClass)) {
+                    const preInDiv = node.querySelector('pre');
+                    if (preInDiv) {
+                        walk(preInDiv);
+                        result += '\n\n';
+                        break;
+                    }
+                }
+                // Check if this div is a table wrapper (e.g., Kimi wraps table in a container
+                // with a header showing "表格" title and copy/download buttons)
+                if (divClass && /\bmarkdown[-_]?table|\btable[-_]?wrapper/i.test(divClass)) {
+                    const tableInDiv = node.querySelector('table');
+                    if (tableInDiv) {
+                        walk(tableInDiv);
+                        result += '\n\n';
+                        break;
+                    }
+                }
+                node.childNodes.forEach(walk);
+                result += '\n\n';
+                break;
+            }
             case 'br': result += '\n'; break;
             case 'strong':
             case 'b': result += '**'; node.childNodes.forEach(walk); result += '**'; break;
@@ -69,13 +96,32 @@ export function convertToMarkdown(element) {
                 result += '`';
                 break;
             case 'pre':
-                const preCode = node.querySelector('code');
-                let lang = '';
-                if (preCode && preCode.className) {
-                    const match = preCode.className.match(/language-(\w+)/);
-                    if (match) lang = match[1];
+                // Check if pre has direct code child element (standard structure: pre > code)
+                const preChildren = node.children;
+                let hasDirectCodeChild = false;
+                let codeEl = null;
+                for (const child of preChildren) {
+                    if (child.tagName.toLowerCase() === 'code') {
+                        hasDirectCodeChild = true;
+                        codeEl = child;
+                        break;
+                    }
                 }
-                result += '\n```' + lang + '\n' + node.textContent + '\n```\n\n';
+                if (hasDirectCodeChild && codeEl) {
+                    // Standard structure: pre > code - use code's textContent only
+                    const codeText = codeEl.textContent || '';
+                    const preCode = codeEl;
+                    let lang = '';
+                    if (preCode.className) {
+                        const match = preCode.className.match(/language-(\w+)/);
+                        if (match) lang = match[1];
+                    }
+                    result += '\n```' + lang + '\n' + codeText + '\n```\n\n';
+                    break;
+                }
+                // For pre without direct code child (e.g., Doubao's nested structure with header),
+                // fall through to default to skip this pre and let traversal handle inner pre>code
+                node.childNodes.forEach(walk);
                 break;
             case 'ul': result += '\n'; node.childNodes.forEach(walk); result += '\n'; break;
             case 'ol': result += '\n'; node.childNodes.forEach(walk); result += '\n'; break;

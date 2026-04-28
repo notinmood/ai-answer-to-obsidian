@@ -302,11 +302,32 @@ function convertToMarkdown(element) {
         result += "\n\n";
         break;
       case "p":
-      case "div":
       case "span":
         node.childNodes.forEach(walk);
         result += "\n\n";
         break;
+      case "div": {
+        const divClass = node.className || "";
+        if (divClass && /\bcode[-_]?block|\bcode[-_]?area|\bcustom[-_]?code|\bsegment[-_]?code/i.test(divClass)) {
+          const preInDiv = node.querySelector("pre");
+          if (preInDiv) {
+            walk(preInDiv);
+            result += "\n\n";
+            break;
+          }
+        }
+        if (divClass && /\bmarkdown[-_]?table|\btable[-_]?wrapper/i.test(divClass)) {
+          const tableInDiv = node.querySelector("table");
+          if (tableInDiv) {
+            walk(tableInDiv);
+            result += "\n\n";
+            break;
+          }
+        }
+        node.childNodes.forEach(walk);
+        result += "\n\n";
+        break;
+      }
       case "br":
         result += "\n";
         break;
@@ -331,13 +352,28 @@ function convertToMarkdown(element) {
         result += "`";
         break;
       case "pre":
-        const preCode = node.querySelector("code");
-        let lang = "";
-        if (preCode && preCode.className) {
-          const match = preCode.className.match(/language-(\w+)/);
-          if (match) lang = match[1];
+        const preChildren = node.children;
+        let hasDirectCodeChild = false;
+        let codeEl = null;
+        for (const child of preChildren) {
+          if (child.tagName.toLowerCase() === "code") {
+            hasDirectCodeChild = true;
+            codeEl = child;
+            break;
+          }
         }
-        result += "\n```" + lang + "\n" + node.textContent + "\n```\n\n";
+        if (hasDirectCodeChild && codeEl) {
+          const codeText = codeEl.textContent || "";
+          const preCode = codeEl;
+          let lang = "";
+          if (preCode.className) {
+            const match = preCode.className.match(/language-(\w+)/);
+            if (match) lang = match[1];
+          }
+          result += "\n```" + lang + "\n" + codeText + "\n```\n\n";
+          break;
+        }
+        node.childNodes.forEach(walk);
         break;
       case "ul":
         result += "\n";
