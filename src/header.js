@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Answer to Obsidian
 // @namespace    http://tampermonkey.net/
-// @version      2.0
+// @version      3.0.0
 // @description  将AI回答（豆包/Kimi）保存到Obsidian
 // @author       You
 // @match        https://www.doubao.com/*

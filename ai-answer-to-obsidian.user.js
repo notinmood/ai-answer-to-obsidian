@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Answer to Obsidian
 // @namespace    http://tampermonkey.net/
-// @version      2.0
+// @version      3.0.0
 // @description  将AI回答（豆包/Kimi）保存到Obsidian
 // @author       You
 // @match        https://www.doubao.com/*
@@ -18,7 +18,7 @@
 "use strict";
 
 
-// src/adapters/doubao.js
+// src/adapters/doubao.ts
 var doubaoAdapter = {
   name: "doubao",
   savePath: "Inbox/doubao",
@@ -94,7 +94,7 @@ var doubaoAdapter = {
   }
 };
 
-// src/adapters/kimi.js
+// src/adapters/kimi.ts
 var kimiAdapter = {
   name: "kimi",
   savePath: "Inbox/kimi",
@@ -159,10 +159,10 @@ var kimiAdapter = {
   }
 };
 
-// src/adapters/index.js
+// src/adapters/index.ts
 var adapters = [doubaoAdapter, kimiAdapter];
 
-// src/core/config.js
+// src/core/config.ts
 var CONFIG = {
   apiKey: "e648dc3391038dd7caa51ef9c612264a575fbb73fa0b805e58ebb46a0806f577",
   apiBaseUrl: "http://127.0.0.1:27123",
@@ -178,7 +178,7 @@ function initConfig() {
   }
 }
 
-// src/core/ui.js
+// src/core/ui.ts
 var buttonStyles = `
     .obsidian-save-btn {
         display: inline-flex;
@@ -238,7 +238,7 @@ function injectSaveButton(actionBar, adapter2, handleSaveClick) {
   });
 }
 
-// src/core/extractor.js
+// src/core/extractor.ts
 function findAnswerContainer(actionBar, adapter2) {
   return adapter2.findAnswerContainer(actionBar);
 }
@@ -246,7 +246,7 @@ function extractQuestionTitle(adapter2) {
   return adapter2.extractQuestionTitle();
 }
 
-// src/core/converter.js
+// src/core/converter.ts
 function isInsidePre(node) {
   let parent = node.parentElement;
   while (parent) {
@@ -263,8 +263,9 @@ function convertToMarkdown(element) {
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
-    const tag = node.tagName.toLowerCase();
-    const copyText = node.getAttribute && node.getAttribute("copy-text");
+    const el = node;
+    const tag = el.tagName.toLowerCase();
+    const copyText = el.getAttribute && el.getAttribute("copy-text");
     if (copyText !== null) {
       let cleaned = copyText.replace(/\\\((.*?)\\\)/, "$1").replace(/\\\[\s*(.*?)\s*\\\]/g, "$1").replace(/\$\$(.*?)\$\$/g, "$1").replace(/\$(.*?)\$/g, "$1").replace(/\\text\s*\{([^}]*)\}/g, "$1").replace(/\\mathbf\s*\{([^}]*)\}/g, "$1").replace(/\\mathit\s*\{([^}]*)\}/g, "$1").replace(/\\emph\s*\{([^}]*)\}/g, "$1").replace(/\\textit\s*\{([^}]*)\}/g, "$1").replace(/\\textbf\s*\{([^}]*)\}/g, "$1").replace(/\\texttt\s*\{([^}]*)\}/g, "$1").replace(/\\[a-zA-Z]+\s*\{[^}]*\}/g, "").replace(/\\[,;:\!]/g, "").replace(/\\ /g, " ").replace(/\\quad/g, " ").replace(/\\qquad/g, "  ");
       result += cleaned;
@@ -306,28 +307,6 @@ function convertToMarkdown(element) {
         node.childNodes.forEach(walk);
         result += "\n\n";
         break;
-      case "div": {
-        const divClass = node.className || "";
-        if (divClass && /\bcode[-_]?block|\bcode[-_]?area|\bcustom[-_]?code|\bsegment[-_]?code/i.test(divClass)) {
-          const preInDiv = node.querySelector("pre");
-          if (preInDiv) {
-            walk(preInDiv);
-            result += "\n\n";
-            break;
-          }
-        }
-        if (divClass && /\bmarkdown[-_]?table|\btable[-_]?wrapper/i.test(divClass)) {
-          const tableInDiv = node.querySelector("table");
-          if (tableInDiv) {
-            walk(tableInDiv);
-            result += "\n\n";
-            break;
-          }
-        }
-        node.childNodes.forEach(walk);
-        result += "\n\n";
-        break;
-      }
       case "br":
         result += "\n";
         break;
@@ -352,7 +331,7 @@ function convertToMarkdown(element) {
         result += "`";
         break;
       case "pre":
-        const preChildren = node.children;
+        const preChildren = el.children;
         let hasDirectCodeChild = false;
         let codeEl = null;
         for (const child of preChildren) {
@@ -375,6 +354,28 @@ function convertToMarkdown(element) {
         }
         node.childNodes.forEach(walk);
         break;
+      case "div": {
+        const divClass = el.className || "";
+        if (divClass && /\bcode[-_]?block|\bcode[-_]?area|\bcustom[-_]?code|\bsegment[-_]?code/i.test(divClass)) {
+          const preInDiv = el.querySelector("pre");
+          if (preInDiv) {
+            walk(preInDiv);
+            result += "\n\n";
+            break;
+          }
+        }
+        if (divClass && /\bmarkdown[-_]?table|\btable[-_]?wrapper/i.test(divClass)) {
+          const tableInDiv = el.querySelector("table");
+          if (tableInDiv) {
+            walk(tableInDiv);
+            result += "\n\n";
+            break;
+          }
+        }
+        node.childNodes.forEach(walk);
+        result += "\n\n";
+        break;
+      }
       case "ul":
         result += "\n";
         node.childNodes.forEach(walk);
@@ -417,12 +418,13 @@ function convertToMarkdown(element) {
               if (child.nodeType === Node.TEXT_NODE) {
                 text += child.textContent;
               } else if (child.nodeType === Node.ELEMENT_NODE) {
-                const tag2 = child.tagName.toLowerCase();
-                if (tag2 === "strong" || tag2 === "b") {
+                const childEl = child;
+                const childTag = childEl.tagName.toLowerCase();
+                if (childTag === "strong" || childTag === "b") {
                   text += "**" + child.textContent + "**";
-                } else if (tag2 === "em" || tag2 === "i") {
+                } else if (childTag === "em" || childTag === "i") {
                   text += "*" + child.textContent + "*";
-                } else if (tag2 === "code") {
+                } else if (childTag === "code") {
                   text += "`" + child.textContent + "`";
                 } else {
                   text += child.textContent;
@@ -467,14 +469,19 @@ function htmlToMarkdown(html) {
   return convertToMarkdown(temp);
 }
 
-// src/core/filename.js
-function sanitizeFilename(name) {
-  return name.replace(/[\/\\?*:|"<>]/g, "-").replace(/\s+/g, "_").substring(0, 100);
+// src/core/filename.ts
+function sanitizeFilename(filename) {
+  let cleaned = filename.replace(/[\\/:*?"<>|]/g, "-");
+  cleaned = cleaned.replace(/\s+/g, "_");
+  if (cleaned.length > 100) {
+    cleaned = cleaned.substring(0, 100);
+  }
+  return cleaned;
 }
 
-// src/core/saver.js
+// src/core/saver.ts
 function saveToObsidian(content, filename, adapter2) {
-  return new Promise(function(resolve, reject) {
+  return new Promise((resolve, reject) => {
     const path = adapter2.savePath + "/" + filename + ".md";
     const url = CONFIG.apiBaseUrl + "/vault/" + encodeURIComponent(path);
     if (!CONFIG.apiKey) {
